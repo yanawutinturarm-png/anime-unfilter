@@ -1,0 +1,86 @@
+diff --git a/infer.py b/infer.py
+index 94bfb3d..b2ecba7 100644
+--- a/infer.py
++++ b/infer.py
+@@ -26,6 +26,13 @@ import folder_paths
+ current_node_path = os.path.dirname(os.path.abspath(__file__))
+ 
+ 
++def _load_all(model, state, name):
++    """strict=False would leave any weight the file lacks at its random start, without a word."""
++    missing = model.load_state_dict(state, strict=False).missing_keys
++    if missing:
++        raise RuntimeError(f"{name}: {len(missing)} weights are not in the file, e.g. {missing[:3]}")
++
++
+ def nijia_loader(MangaNinjia_weigths_path,repo,controlnet_model_name_or_path,image_encoder_path,device,
+                  ckpt_path,original_config_file,sd_config):
+     # -------------------- Model --------------------
+@@ -35,12 +42,9 @@ def nijia_loader(MangaNinjia_weigths_path,repo,controlnet_model_name_or_path,ima
+     in_channels_denoising_unet = 4
+     in_channels_controlnet = 4
+ 
+-    try:
+-        pipe = StableDiffusionPipeline.from_single_file(
+-            ckpt_path,config=sd_config, original_config=original_config_file)
+-    except:
+-        pipe = StableDiffusionPipeline.from_single_file(
+-            ckpt_path, config=sd_config,original_config_file=original_config_file)
++    # transformers 5 has no CLIPFeatureExtractor; only the vae and the unet are used from this pipe
++    pipe = StableDiffusionPipeline.from_single_file(
++        ckpt_path,config=sd_config, original_config=original_config_file,safety_checker=None,feature_extractor=None)
+ 
+ 
+     noise_scheduler = DDIMScheduler.from_pretrained(repo,subfolder='scheduler')
+@@ -80,9 +84,10 @@ def nijia_loader(MangaNinjia_weigths_path,repo,controlnet_model_name_or_path,ima
+    
+ 
+     refnet_text_encoder = CLIPTextModel(refnet_text_config)
+-    refnet_text_encoder.load_state_dict(text_encoder_sd, strict=False)
++    # transformers 5 has no text_model. in CLIPTextModel's keys; the file does
++    _load_all(refnet_text_encoder, {k.removeprefix("text_model."): v for k, v in text_encoder_sd.items()}, "clip text")
+     refnet_image_encoder = CLIPVisionModelWithProjection(refnet_image_config)
+-    refnet_image_encoder.load_state_dict(text_encoder_sd, strict=False)
++    _load_all(refnet_image_encoder, text_encoder_sd, "clip vision")
+     del text_encoder_sd
+ 
+     print("load controlnet")
+@@ -111,17 +116,16 @@ def nijia_loader(MangaNinjia_weigths_path,repo,controlnet_model_name_or_path,ima
+     point_net=PointNet()
+ 
+     cn_dict_= torch.load(os.path.join(MangaNinjia_weigths_path,"controlnet.pth"), map_location="cpu")
+-    controlnet.load_state_dict(cn_dict_,strict=False,)
++    _load_all(controlnet,cn_dict_,"controlnet")
+ 
+     point_net_= torch.load(os.path.join(MangaNinjia_weigths_path,"point_net.pth"), map_location="cpu")
+-    point_net.load_state_dict(point_net_,strict=False,)
++    _load_all(point_net,point_net_,"point_net")
+ 
+     refer_dict=torch.load(os.path.join(MangaNinjia_weigths_path,"reference_unet.pth"), map_location="cpu")
+-    reference_unet.load_state_dict(refer_dict,strict=False,)
++    _load_all(reference_unet,refer_dict,"reference_unet")
+ 
+     deno_dict=torch.load(os.path.join(MangaNinjia_weigths_path,"denoising_unet.pth"), map_location="cpu")
+-    denoising_unet.load_state_dict(deno_dict,strict=False,
+-                                   )
++    _load_all(denoising_unet,deno_dict,"denoising_unet")
+     del cn_dict_,point_net_,deno_dict,refer_dict
+     gc.collect()
+     torch.cuda.empty_cache()
+@@ -142,7 +146,6 @@ def nijia_loader(MangaNinjia_weigths_path,repo,controlnet_model_name_or_path,ima
+         )
+     
+     #pipe = pipe.to(torch.device(device))
+-    pipe.enable_xformers_memory_efficient_attention()
+     return pipe,preprocessor,refnet_tokenizer,refnet_text_encoder,refnet_image_encoder,vae
+ 
+ def infer_main (model,ref_image_list,lineart_image_list,ref_value,lineart_value,denoise_steps,seed,is_lineart,guidance_scale_ref,guidance_scale_point,device):
+diff --git a/src/image_util.py b/src/image_util.py
+index bb88a5e..a6e83c7 100644
+--- a/src/image_util.py
++++ b/src/image_util.py
+@@ -1,4 +1,3 @@
+-import matplotlib
+ import numpy as np
+ import torch
+ from PIL import Image

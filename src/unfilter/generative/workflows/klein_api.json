@@ -1,0 +1,108 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {"image": "example.png"},
+    "_meta": {"title": "unfilter image 1024"}
+  },
+  "2": {
+    "class_type": "INPAINT_LoadInpaintModel",
+    "inputs": {"model_name": "big-lama.pt"},
+    "_meta": {"title": "Load Inpaint Model"}
+  },
+  "3": {
+    "class_type": "INPAINT_InpaintWithModel",
+    "inputs": {"inpaint_model": ["2", 0], "image": ["1", 0], "mask": ["1", 1], "seed": 0},
+    "_meta": {"title": "LaMa pre-fill"}
+  },
+  "4": {
+    "class_type": "UNETLoader",
+    "inputs": {"unet_name": "flux-2-klein-4b-fp8.safetensors", "weight_dtype": "default"},
+    "_meta": {"title": "Load Diffusion Model"}
+  },
+  "5": {
+    "class_type": "CLIPLoader",
+    "inputs": {"clip_name": "qwen_3_4b.safetensors", "type": "flux2", "device": "default"},
+    "_meta": {"title": "Load CLIP"}
+  },
+  "6": {
+    "class_type": "VAELoader",
+    "inputs": {"vae_name": "flux2-vae.safetensors"},
+    "_meta": {"title": "Load VAE"}
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {"text": "", "clip": ["5", 0]},
+    "_meta": {"title": "unfilter prompt"}
+  },
+  "8": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {"conditioning": ["7", 0]},
+    "_meta": {"title": "no negative prompt (distilled)"}
+  },
+  "9": {
+    "class_type": "VAEEncode",
+    "inputs": {"pixels": ["3", 0], "vae": ["6", 0]},
+    "_meta": {"title": "VAE Encode"}
+  },
+  "10": {
+    "class_type": "ReferenceLatent",
+    "inputs": {"conditioning": ["7", 0], "latent": ["9", 0]},
+    "_meta": {"title": "ReferenceLatent +"}
+  },
+  "11": {
+    "class_type": "ReferenceLatent",
+    "inputs": {"conditioning": ["8", 0], "latent": ["9", 0]},
+    "_meta": {"title": "ReferenceLatent -"}
+  },
+  "12": {
+    "class_type": "CFGGuider",
+    "inputs": {"model": ["4", 0], "positive": ["10", 0], "negative": ["11", 0], "cfg": 1.0},
+    "_meta": {"title": "CFG Guider"}
+  },
+  "13": {
+    "class_type": "RandomNoise",
+    "inputs": {"noise_seed": 0},
+    "_meta": {"title": "unfilter seed"}
+  },
+  "14": {
+    "class_type": "KSamplerSelect",
+    "inputs": {"sampler_name": "euler"},
+    "_meta": {"title": "KSampler Select"}
+  },
+  "15": {
+    "class_type": "GetImageSize",
+    "inputs": {"image": ["3", 0]},
+    "_meta": {"title": "Get Image Size"}
+  },
+  "16": {
+    "class_type": "Flux2Scheduler",
+    "inputs": {"steps": 4, "width": ["15", 0], "height": ["15", 1]},
+    "_meta": {"title": "Flux2 Scheduler"}
+  },
+  "17": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {"samples": ["9", 0], "mask": ["1", 1]},
+    "_meta": {"title": "redraw only the hole"}
+  },
+  "18": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": ["13", 0],
+      "guider": ["12", 0],
+      "sampler": ["14", 0],
+      "sigmas": ["16", 0],
+      "latent_image": ["17", 0]
+    },
+    "_meta": {"title": "Sampler"}
+  },
+  "19": {
+    "class_type": "VAEDecode",
+    "inputs": {"samples": ["18", 0], "vae": ["6", 0]},
+    "_meta": {"title": "VAE Decode"}
+  },
+  "20": {
+    "class_type": "SaveImage",
+    "inputs": {"images": ["19", 0], "filename_prefix": "unfilter/klein"},
+    "_meta": {"title": "unfilter output"}
+  }
+}

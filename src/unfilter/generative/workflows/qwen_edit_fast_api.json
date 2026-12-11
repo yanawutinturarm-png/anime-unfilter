@@ -1,0 +1,96 @@
+{
+  "1": {
+    "class_type": "NunchakuQwenImageDiTLoader",
+    "inputs": {
+      "model_name": "svdq-fp4_r128-qwen-image-edit-2509.safetensors",
+      "cpu_offload": "enable",
+      "num_blocks_on_gpu": 45,
+      "use_pin_memory": "disable"
+    },
+    "_meta": {"title": "Nunchaku Qwen-Image-Edit 2509 (FP4)"}
+  },
+  "2": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {"model": ["1", 0], "shift": 3.0},
+    "_meta": {"title": "ModelSamplingAuraFlow"}
+  },
+  "4": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "_meta": {"title": "Load CLIP"}
+  },
+  "5": {
+    "class_type": "VAELoader",
+    "inputs": {"vae_name": "qwen_image_vae.safetensors"},
+    "_meta": {"title": "Load VAE"}
+  },
+  "6": {
+    "class_type": "LoadImage",
+    "inputs": {"image": "example.png"},
+    "_meta": {"title": "unfilter image 768"}
+  },
+  "7": {
+    "class_type": "ImageScaleToTotalPixels",
+    "inputs": {"image": ["6", 0], "upscale_method": "lanczos", "megapixels": 0.6, "resolution_steps": 16},
+    "_meta": {"title": "Scale to 0.6 MP"}
+  },
+  "8": {
+    "class_type": "VAEEncode",
+    "inputs": {"pixels": ["7", 0], "vae": ["5", 0]},
+    "_meta": {"title": "VAE Encode"}
+  },
+  "9": {
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "inputs": {
+      "clip": ["4", 0],
+      "prompt": "Colorize the gray area so it matches the colors of the rest of the image. Keep the exact line art, face, eyes and pose.",
+      "image1": ["7", 0]
+    },
+    "_meta": {"title": "unfilter prompt"}
+  },
+  "10": {
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "inputs": {"clip": ["4", 0], "prompt": "", "image1": ["7", 0]},
+    "_meta": {"title": "negative"}
+  },
+  "11": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 42,
+      "steps": 30,
+      "cfg": 7.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": ["2", 0],
+      "positive": ["14", 0],
+      "negative": ["15", 0],
+      "latent_image": ["8", 0]
+    },
+    "_meta": {"title": "unfilter seed"}
+  },
+  "12": {
+    "class_type": "VAEDecode",
+    "inputs": {"samples": ["11", 0], "vae": ["5", 0]},
+    "_meta": {"title": "VAE Decode"}
+  },
+  "13": {
+    "class_type": "SaveImage",
+    "inputs": {"images": ["12", 0], "filename_prefix": "unfilter/qwen_fill"},
+    "_meta": {"title": "unfilter output"}
+  },
+  "14": {
+    "class_type": "ReferenceLatent",
+    "inputs": {"conditioning": ["9", 0], "latent": ["8", 0]},
+    "_meta": {"title": "ReferenceLatent +"}
+  },
+  "15": {
+    "class_type": "ReferenceLatent",
+    "inputs": {"conditioning": ["10", 0], "latent": ["8", 0]},
+    "_meta": {"title": "ReferenceLatent -"}
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "frameCount": 745506,
+  "error": "",
+  "quota": 100,
+  "quotaUsed": 12,
+  "result": [
+    {
+      "anilist": {
+        "id": 101,
+        "idMal": 2001,
+        "title": {"native": "例のアニメ", "romaji": "Rei no Anime", "english": "Example Anime"},
+        "synonyms": ["Example"],
+        "isAdult": false
+      },
+      "filename": "[Group] Example Anime - 03 (BD 1080p).mkv",
+      "episode": 3,
+      "episode_start": 3,
+      "episode_end": 3,
+      "duration": 1420.5,
+      "from": 754.25,
+      "to": 756.5,
+      "at": 755.3333,
+      "similarity": 0.9621,
+      "video": "https://api.trace.moe/video/fakeVideoToken1",
+      "image": "https://api.trace.moe/image/fakeImageToken1"
+    },
+    {
+      "anilist": {
+        "id": 202,
+        "idMal": null,
+        "title": {"native": "第二の例", "romaji": "Daini no Rei", "english": null},
+        "synonyms": [],
+        "isAdult": false
+      },
+      "filename": "Daini no Rei EP07-08.mp4",
+      "episode": [7, 8],
+      "episode_start": 7,
+      "episode_end": 8,
+      "duration": 2900.0,
+      "from": 61.0,
+      "to": 63.5,
+      "at": 62.25,
+      "similarity": 0.8843,
+      "video": "https://api.trace.moe/video/fakeVideoToken2",
+      "image": "https://api.trace.moe/image/fakeImageToken2"
+    },
+    {
+      "anilist": 303,
+      "filename": "Special.mp4",
+      "episode": null,
+      "duration": 300.0,
+      "from": 10.0,
+      "to": 14.0,
+      "similarity": 0.7105,
+      "video": "https://api.trace.moe/video/fakeVideoToken3",
+      "image": "https://api.trace.moe/image/fakeImageToken3"
+    }
+  ]
+}

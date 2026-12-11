@@ -1,0 +1,16 @@
+data/
+runs/
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.gguf
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
+dist/
+build/
+*.egg-info/
+*.onnx

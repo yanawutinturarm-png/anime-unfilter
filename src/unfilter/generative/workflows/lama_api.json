@@ -1,0 +1,22 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {"image": "example.png"},
+    "_meta": {"title": "unfilter image 256 cut"}
+  },
+  "2": {
+    "class_type": "INPAINT_LoadInpaintModel",
+    "inputs": {"model_name": "big-lama.pt"},
+    "_meta": {"title": "Load Inpaint Model"}
+  },
+  "3": {
+    "class_type": "INPAINT_InpaintWithModel",
+    "inputs": {"inpaint_model": ["2", 0], "image": ["1", 0], "mask": ["1", 1], "seed": 0},
+    "_meta": {"title": "unfilter seed"}
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {"images": ["3", 0], "filename_prefix": "unfilter/lama"},
+    "_meta": {"title": "unfilter output"}
+  }
+}

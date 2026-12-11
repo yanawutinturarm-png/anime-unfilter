@@ -1,0 +1,90 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {"image": "example.png"},
+    "_meta": {"title": "unfilter image 768"}
+  },
+  "2": {
+    "class_type": "UnetLoaderGGUF",
+    "inputs": {"unet_name": "qwen-image-edit-2511-Q4_K_M.gguf"},
+    "_meta": {"title": "Unet Loader (GGUF)"}
+  },
+  "3": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": ["2", 0],
+      "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {"title": "Lightning, 4 steps"}
+  },
+  "4": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {"model": ["3", 0], "shift": 3.1},
+    "_meta": {"title": "ModelSamplingAuraFlow"}
+  },
+  "5": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "_meta": {"title": "Load CLIP"}
+  },
+  "6": {
+    "class_type": "VAELoader",
+    "inputs": {"vae_name": "qwen_image_vae.safetensors"},
+    "_meta": {"title": "Load VAE"}
+  },
+  "7": {
+    "class_type": "VAEEncode",
+    "inputs": {"pixels": ["1", 0], "vae": ["6", 0]},
+    "_meta": {"title": "the picture as it is: the drawing under the gray is still there"}
+  },
+  "8": {
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "inputs": {
+      "clip": ["5", 0],
+      "prompt": "Colorize the gray area so it matches the colors of the rest of the image. Keep the exact line art and everything else unchanged.",
+      "image1": ["1", 0]
+    },
+    "_meta": {"title": "unfilter prompt"}
+  },
+  "9": {
+    "class_type": "ReferenceLatent",
+    "inputs": {"conditioning": ["8", 0], "latent": ["7", 0]},
+    "_meta": {"title": "the picture, as what the model edits"}
+  },
+  "10": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {"conditioning": ["9", 0]},
+    "_meta": {"title": "no negative prompt (cfg 1)"}
+  },
+  "11": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 0,
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": ["4", 0],
+      "positive": ["9", 0],
+      "negative": ["10", 0],
+      "latent_image": ["7", 0]
+    },
+    "_meta": {"title": "unfilter seed"}
+  },
+  "12": {
+    "class_type": "VAEDecode",
+    "inputs": {"samples": ["11", 0], "vae": ["6", 0]},
+    "_meta": {"title": "VAE Decode"}
+  },
+  "13": {
+    "class_type": "SaveImage",
+    "inputs": {"images": ["12", 0], "filename_prefix": "unfilter/qwen_colorize"},
+    "_meta": {"title": "unfilter output"}
+  }
+}

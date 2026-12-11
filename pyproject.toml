@@ -1,0 +1,67 @@
+[project]
+name = "unfilter"
+version = "0.0.1"
+description = "Restore heavily filtered anime images: reverse search, analytic inversion, generative fill only where information is lost."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "gradio>=6.31",
+    "httpx>=0.28.1",
+    "numpy>=2.5.4",
+    "opencv-python-headless>=5.0.0.93",
+    "pillow>=12.3,<13",
+    "pywavelets>=1.10.0",
+    "rich>=15.0.0",
+    "scikit-image>=0.26.0",
+    "scipy>=1.18.1",
+    "typer>=0.27.3",
+]
+
+[project.optional-dependencies]
+# GPU stack. The OWNER installs it (never Claude): `uv sync --extra gpu`.
+# Pinned to the cu128 index below so no resolver can swap in the CPU-only PyPI wheel.
+# Any future package that needs torch (lpips, ultralytics, ...) goes here too. See docs/decisions.md.
+gpu = [
+    "spandrel>=0.4.2",
+    "timm>=1.0.30",
+    "torch>=2.7",
+    "torchvision>=0.22",
+]
+
+[project.scripts]
+unfilter = "unfilter.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.12.21,<0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.17.1",
+]
+
+[tool.uv]
+# Resolve for Windows and Linux/WSL2 only; the cu128 index has no macOS wheels.
+environments = ["sys_platform == 'win32'", "sys_platform == 'linux'"]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["gpu: needs a CUDA GPU; skipped unless pytest is run with --gpu"]

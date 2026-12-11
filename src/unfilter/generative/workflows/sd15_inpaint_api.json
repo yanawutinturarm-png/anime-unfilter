@@ -1,0 +1,63 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {"ckpt_name": "Realistic_Vision_V6.0_NV_B1_inpainting_fp16.safetensors"},
+    "_meta": {"title": "Load Checkpoint"}
+  },
+  "2": {
+    "class_type": "LoadImage",
+    "inputs": {"image": "example.png"},
+    "_meta": {"title": "unfilter image 512"}
+  },
+  "3": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {"text": "", "clip": ["1", 1]},
+    "_meta": {"title": "unfilter prompt"}
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "text, watermark, signature, glitch, halftone, scanlines, blurry, photo",
+      "clip": ["1", 1]
+    },
+    "_meta": {"title": "negative"}
+  },
+  "5": {
+    "class_type": "InpaintModelConditioning",
+    "inputs": {
+      "positive": ["3", 0],
+      "negative": ["4", 0],
+      "vae": ["1", 2],
+      "pixels": ["2", 0],
+      "mask": ["2", 1],
+      "noise_mask": true
+    },
+    "_meta": {"title": "InpaintModelConditioning"}
+  },
+  "6": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 0,
+      "steps": 25,
+      "cfg": 6.0,
+      "sampler_name": "dpmpp_2m",
+      "scheduler": "karras",
+      "denoise": 1.0,
+      "model": ["1", 0],
+      "positive": ["5", 0],
+      "negative": ["5", 1],
+      "latent_image": ["5", 2]
+    },
+    "_meta": {"title": "unfilter seed"}
+  },
+  "7": {
+    "class_type": "VAEDecode",
+    "inputs": {"samples": ["6", 0], "vae": ["1", 2]},
+    "_meta": {"title": "VAE Decode"}
+  },
+  "8": {
+    "class_type": "SaveImage",
+    "inputs": {"filename_prefix": "unfilter/fill", "images": ["7", 0]},
+    "_meta": {"title": "unfilter output"}
+  }
+}
